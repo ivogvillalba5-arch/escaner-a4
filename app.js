@@ -1,4 +1,5 @@
 'use strict';
+const APP_VERSION = 6;
 {
 const $ = i => document.getElementById(i);
 const S = { queue: [], total: 0, done: 0, src: null, sd: null, quad: null, k: 1, pages: [], filter: 'doc', orient: 'auto', busy: false, hint: null };
@@ -37,7 +38,8 @@ function cvDetect(source, sw, sh, max, timeout = 8000) {
 async function detectAny(c) {
   if (det.w && !det.ready) await Promise.race([det.readyP, new Promise(r => setTimeout(r, 6000))]);
   const q = await cvDetect(c, c.width, c.height, 1000);
-  return q || detectJS(c);
+  // null = OpenCV miró y no hay hoja (no inventar una); undefined = OpenCV no está disponible.
+  return q === undefined ? detectJS(c) : q;
 }
 
 /* ---------- utilidades geométricas ---------- */
@@ -578,5 +580,15 @@ if (pref.filter) S.filter = pref.filter; if (pref.orient) S.orient = pref.orient
 if (pref.autotext === false) $('autotext').checked = false;
 if (pref.auto === false) { auto = false; $('autoBtn').setAttribute('aria-pressed', 'false'); }
 $('name').value = 'Escaneo ' + today(); updF(); updO(); render();
-if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+if ('serviceWorker' in navigator) {
+  // Cuando llega una versión nueva, se recarga sola (si no estás en medio de un escaneo).
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloaded) return;
+    if (S.pages.length || S.src || stream) { toast('Hay una versión nueva: cerrá y abrí la app cuando termines.'); return; }
+    reloaded = true; location.reload();
+  });
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { }));
+}
+$('ver').textContent = 'Versión ' + APP_VERSION;
 }

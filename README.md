@@ -16,7 +16,7 @@ App web para el celular que escanea documentos: sacás una foto de la hoja, dete
 
 ## Actualizar
 
-Si cambiás archivos, subí el número de versión en `sw.js` (por ejemplo `escaner-a4-v4` → `v5`) para que el celular descargue la versión nueva.
+Si cambiás archivos, subí el número `VERSION` en `sw.js` y `APP_VERSION` en `app.js`. La app se actualiza sola la próxima vez que se abre con internet, y muestra la versión debajo del título.
 
 ## Archivos
 
