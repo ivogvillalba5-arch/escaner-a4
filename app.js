@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION = 7;
+const APP_VERSION = 8;
 const DBG = /debug/.test(location.search);
 {
 const $ = i => document.getElementById(i);
@@ -105,7 +105,7 @@ async function loadFile(f) {
   let im;
   try { im = await createImageBitmap(f, { imageOrientation: 'from-image' }); }
   catch (e) { im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(f); }); }
-  const w = im.width, h = im.height, k = Math.min(1, 3200 / Math.max(w, h));
+  const w = im.width, h = im.height, k = Math.min(1, 4096 / Math.max(w, h));
   const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
   c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
   return c;
@@ -145,17 +145,27 @@ function filt(img, mode) {
     for (let i = 0; i < n * 4; i++) { if ((i & 3) == 3) continue; const v = (d[i] - lo) * s; d[i] = v < 0 ? 0 : v > 255 ? 255 : v; }
     return img;
   }
-  const g = new Uint8Array(n); for (let i = 0; i < n; i++) g[i] = (d[i * 4] * 77 + d[i * 4 + 1] * 150 + d[i * 4 + 2] * 29) >> 8;
-  const W1 = W + 1, I = new Uint32Array(W1 * (H + 1));
-  for (let y = 0; y < H; y++) { let r = 0; for (let x = 0; x < W; x++) { r += g[y * W + x]; I[(y + 1) * W1 + x + 1] = I[y * W1 + x + 1] + r; } }
-  const R = Math.max(8, Math.round(W / 22));
+  const g0 = new Float32Array(n); for (let i = 0; i < n; i++) g0[i] = d[i * 4] * .299 + d[i * 4 + 1] * .587 + d[i * 4 + 2] * .114;
+  // Enfoque suave (máscara de desenfoque 3×3): letras más nítidas sin granos.
+  const g = new Float32Array(n);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    if (x == 0 || y == 0 || x == W - 1 || y == H - 1) { g[i] = g0[i]; continue; }
+    const bl = (g0[i - W - 1] + 2 * g0[i - W] + g0[i - W + 1] + 2 * g0[i - 1] + 4 * g0[i] + 2 * g0[i + 1] + g0[i + W - 1] + 2 * g0[i + W] + g0[i + W + 1]) / 16;
+    const v = g0[i] + (g0[i] - bl) * 0.8; g[i] = v < 0 ? 0 : v > 255 ? 255 : v;
+  }
+  // Fondo local (media en una ventana grande): quita sombras y deja el papel blanco parejo.
+  const W1 = W + 1, I = new Float64Array(W1 * (H + 1));
+  for (let y = 0; y < H; y++) { let r = 0; for (let x = 0; x < W; x++) { r += g0[y * W + x]; I[(y + 1) * W1 + x + 1] = I[y * W1 + x + 1] + r; } }
+  const R = Math.max(10, Math.round(W / 18));
   for (let y = 0; y < H; y++) {
     const y0 = Math.max(0, y - R), y1 = Math.min(H, y + R + 1);
     for (let x = 0; x < W; x++) {
       const x0 = Math.max(0, x - R), x1 = Math.min(W, x + R + 1);
       const m = (I[y1 * W1 + x1] - I[y0 * W1 + x1] - I[y1 * W1 + x0] + I[y0 * W1 + x0]) / ((y1 - y0) * (x1 - x0));
-      let v = g[y * W + x] / Math.max(m, 8) * 255;
-      if (mode == 'bn') v = v < 212 ? 0 : 255; else { v = 255 - (255 - v) * 1.7; v = v < 0 ? 0 : v > 255 ? 255 : v; }
+      let v = g[y * W + x] / Math.max(m * 0.97, 8); // 1 = papel; menos = tinta
+      if (mode == 'bn') v = v < 0.8 ? 0 : 255;
+      else { v = v >= 0.92 ? 1 : Math.pow(Math.max(0, (v - 0.15) / 0.77), 2.2); v *= 255; } // curva suave: blancos limpios, grises conservados
       const o = (y * W + x) * 4; d[o] = d[o + 1] = d[o + 2] = v;
     }
   }
@@ -350,7 +360,10 @@ $('add').onclick = async () => {
   try {
     const q = order(S.quad), qw = (dist(q[0], q[1]) + dist(q[3], q[2])) / 2, qh = (dist(q[0], q[3]) + dist(q[1], q[2])) / 2;
     const land = S.orient == 'l' || (S.orient == 'auto' && qw > qh * 1.05);
-    let W = land ? 2121 : 1500, H = land ? 1500 : 2121;
+    // Resolución según la foto: hasta 300 ppp (2480×3508), nunca menos de 200 ppp.
+    const longPx = Math.max((dist(q[0], q[3]) + dist(q[1], q[2])) / 2, (dist(q[0], q[1]) + dist(q[3], q[2])) / 2);
+    const LONG = Math.round(Math.max(2339, Math.min(3508, longPx * 1.1))), SHORT = Math.round(LONG / Math.SQRT2);
+    let W = land ? LONG : SHORT, H = land ? SHORT : LONG;
     let c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').putImageData(warp(q, W, H), 0, 0);
     if ($('autotext').checked) {
       const r = textRotation(c);
@@ -366,7 +379,7 @@ $('add').onclick = async () => {
     W = c.width; H = c.height;
     const x = c.getContext('2d', { willReadFrequently: true });
     const img = filt(x.getImageData(0, 0, W, H), S.filter); x.putImageData(img, 0, 0);
-    S.pages.push({ url: c.toDataURL('image/jpeg', S.filter == 'bn' ? .8 : .85), w: W, h: H });
+    S.pages.push({ url: c.toDataURL('image/jpeg', S.filter == 'bn' ? .85 : .92), w: W, h: H });
     render(); toast('Página agregada' + note);
   } catch (e) { setStatus('Algo falló al procesar. Probá de nuevo.'); S.busy = false; $('add').disabled = false; return; }
   S.busy = false; $('add').disabled = false; next();
@@ -416,7 +429,7 @@ $('grid').addEventListener('click', async e => {
     const im = new Image(); im.src = P[i].url; await im.decode();
     const c = document.createElement('canvas'); c.width = im.height; c.height = im.width;
     const x = c.getContext('2d'); x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(im, 0, 0);
-    P[i] = { url: c.toDataURL('image/jpeg', .88), w: c.width, h: c.height };
+    P[i] = { url: c.toDataURL('image/jpeg', .92), w: c.width, h: c.height };
   }
   render();
 });
@@ -479,7 +492,14 @@ async function openCam() {
   const perm = askSensors(); // en iPhone tiene que pedirse dentro del toque
   $('camv').hidden = false; $('camMsg').textContent = 'Abriendo cámara…'; $('camMsg').className = '';
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } });
+    // 4:3 = el sensor completo (16:9 recorta la imagen). Se pide lo máximo y el celular da lo que puede.
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 4032 }, height: { ideal: 3024 }, aspectRatio: { ideal: 4 / 3 } } });
+    try {
+      const tr = stream.getVideoTracks()[0], cap = tr.getCapabilities ? tr.getCapabilities() : {}, adv = {};
+      if (cap.zoom) adv.zoom = cap.zoom.min;                                   // sin zoom: se ve toda la escena
+      if (cap.focusMode && cap.focusMode.includes('continuous')) adv.focusMode = 'continuous';
+      if (Object.keys(adv).length) await tr.applyConstraints({ advanced: [adv] });
+    } catch (e) { }
     $('vid').srcObject = stream; await $('vid').play().catch(() => { });
     await perm;
     Object.assign(L, { quad: null, miss: 0, moveQ: 1, frameDiff: 0, prevSmall: null, busy: false, goodSince: 0, shooting: false });
@@ -492,6 +512,7 @@ function closeCam() {
 }
 document.addEventListener('click', e => { if (e.target.closest('.camOpen')) openCam(); });
 $('camClose').onclick = closeCam;
+$('nativeCam').onclick = () => { closeCam(); $('cam').click(); };
 $('autoBtn').onclick = () => { auto = !auto; $('autoBtn').setAttribute('aria-pressed', auto); L.goodSince = 0; save(); };
 
 // Rectángulo donde se dibuja el video dentro de la pantalla (object-fit: contain).
@@ -591,7 +612,14 @@ async function shoot() {
   L.shooting = true;
   const hint = L.quad ? { quad: L.quad.map(p => p.slice()), w: v.videoWidth, h: v.videoHeight } : null;
   let blob = null;
-  try { const tr = stream.getVideoTracks()[0]; if (window.ImageCapture) blob = await new ImageCapture(tr).takePhoto(); } catch (e) { blob = null; }
+  try {
+    const tr = stream.getVideoTracks()[0];
+    if (window.ImageCapture) {
+      const ic = new ImageCapture(tr);
+      try { const pc = await ic.getPhotoCapabilities(); blob = await ic.takePhoto({ imageWidth: pc.imageWidth.max, imageHeight: pc.imageHeight.max }); }
+      catch (e) { blob = await ic.takePhoto(); } // foto a resolución completa del sensor, no un cuadro del video
+    }
+  } catch (e) { blob = null; }
   if (!blob) {
     const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
     blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .95));

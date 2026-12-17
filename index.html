@@ -153,6 +153,8 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 #hud{position:absolute;top:0;left:0;right:0;padding:max(12px,env(safe-area-inset-top)) 14px 0;display:flex;justify-content:center;pointer-events:none}
 #camMsg{background:#000a;border-radius:999px;padding:8px 16px;font-weight:600;font-size:15px;margin:0;text-align:center;transition:background .2s}
 #camMsg.ok{background:#1d7a4c}
+#nativeCam{position:absolute;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 48px);background:#000a;border:1.5px solid #fff8;color:#fff;font-size:13px;line-height:1.15;padding:6px 10px;min-height:44px;border-radius:12px}
+#nativeCam small{font-weight:400;color:#fffc}
 #level{position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px;pointer-events:none}
 #level .ring{position:absolute;inset:0;border-radius:50%;border:2px solid #ffffffaa;box-shadow:0 0 0 1px #0006,inset 0 0 0 1px #0006}
 #level .tgt{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 0 1px #0008}
@@ -179,6 +181,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events
     <video id="vid" playsinline muted autoplay></video>
     <canvas id="camOv"></canvas>
     <div id="hud"><p id="camMsg">Abriendo cámara…</p></div>
+    <button id="nativeCam" type="button">Cámara del celular<br><small>máxima calidad</small></button>
     <div id="level" aria-hidden="true"><div class="ring"></div><div class="cross cx"></div><div class="cross cy"></div><div class="tgt"></div><div id="bub"></div></div>
     <div id="gauges"><div id="deg"><b id="degv">–</b><span id="degt">Nivel respecto al suelo</span></div></div>
   </div>
