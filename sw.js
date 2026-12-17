@@ -1,8 +1,11 @@
 // Cambiá la versión cada vez que actualices archivos, así el celular baja lo nuevo.
-const CACHE = 'escaner-a4-v1';
+const CACHE = 'escaner-a4-v2';
 const FILES = [
   './',
   './index.html',
+  './app.js',
+  './detect-worker.js',
+  './vendor/opencv.js',
   './manifest.webmanifest',
   './vendor/jspdf.umd.min.js',
   './icons/icon-192.png',

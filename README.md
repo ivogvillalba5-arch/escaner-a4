@@ -4,37 +4,28 @@ App web para el celular que escanea documentos: sacás una foto de la hoja, dete
 
 ## Qué hace
 
-- Cámara propia con vista en vivo (cámara trasera), o fotos desde la galería (varias a la vez).
-- Detección automática de la hoja y ajuste manual de las 4 esquinas, con lupa.
+- Cámara propia (trasera) con la hoja marcada en vivo, **nivel** para poner el celular paralelo a la hoja, barra de **estabilidad** y **disparo automático** cuando todo está quieto y encuadrado.
+- También toma fotos desde la galería (varias a la vez).
+- Detección de la hoja con OpenCV (bordes, contornos, umbral y color del fondo), con ajuste manual de esquinas y lados, y lupa.
 - Corrección de perspectiva a A4 (vertical u horizontal, automático).
+- **Texto derecho**: endereza las líneas de texto y gira la hoja si quedó de costado o al revés (se puede desactivar).
 - Filtros: **Documento** (fondo blanco parejo, sin sombras), **Color** y **B/N**.
 - Ordenar, girar y quitar páginas.
 - PDF de varias páginas en A4: **Descargar** o **Compartir** (WhatsApp, Drive, mail…).
 - Todo se procesa en el teléfono: las fotos no se suben a ningún lado.
 
-## Publicarla con GitHub Pages
-
-1. El repositorio tiene que ser **público** para usar GitHub Pages gratis:
-   *Settings → General → Danger Zone → Change visibility → Public*.
-2. *Settings → Pages → Build and deployment*: Source **Deploy from a branch**, Branch **main**, carpeta **/ (root)** → Save.
-3. En uno o dos minutos queda en: `https://ivogvillalba5-arch.github.io/escaner-a4/`
-
-## Instalarla en el celular
-
-- **Android (Chrome):** abrí el link → menú ⋮ → **Instalar app** (o "Agregar a la pantalla principal").
-- **iPhone (Safari):** abrí el link → botón Compartir → **Agregar a inicio**.
-
-Abrila una vez con internet; después anda sin conexión. La primera vez que uses la cámara te va a pedir permiso.
-
 ## Actualizar
 
-Si cambiás archivos, subí el número de versión en `sw.js` (`escaner-a4-v1` → `v2`) para que el celular descargue la versión nueva.
+Si cambiás archivos, subí el número de versión en `sw.js` (por ejemplo `escaner-a4-v2` → `v3`) para que el celular descargue la versión nueva.
 
 ## Archivos
 
 | Archivo | Para qué |
 |---|---|
-| `index.html` | Toda la app (interfaz, detección, enderezado, filtros, PDF) |
+| `index.html` | Pantallas y estilos |
+| `app.js` | Lógica: cámara, sensores, enderezado, texto derecho, filtros, PDF |
+| `detect-worker.js` | Detección de la hoja con OpenCV, en segundo plano |
+| `vendor/opencv.js` | OpenCV.js 4.10 (Apache 2.0) |
 | `sw.js` | Guarda la app en el teléfono para usarla sin internet |
 | `manifest.webmanifest` | Nombre, ícono y modo app para instalarla |
 | `vendor/jspdf.umd.min.js` | Librería jsPDF 2.5.1 (MIT) para generar el PDF |
