@@ -4,7 +4,7 @@ App web para el celular que escanea documentos: sacás una foto de la hoja, dete
 
 ## Qué hace
 
-- Cámara propia (trasera) con la hoja marcada en vivo, **nivel** para poner el celular paralelo a la hoja, barra de **estabilidad** y **disparo automático** cuando todo está quieto y encuadrado.
+- Cámara propia (trasera) con la hoja marcada en vivo, **nivel de burbuja respecto al suelo** en el centro de la pantalla (grados y hacia qué lado está inclinado) y **disparo automático** solo cuando el celular está a nivel (3° o menos), quieto y con la hoja encuadrada.
 - También toma fotos desde la galería (varias a la vez).
 - Detección de la hoja con OpenCV (bordes, contornos, umbral y color del fondo), con ajuste manual de esquinas y lados, y lupa.
 - Corrección de perspectiva a A4 (vertical u horizontal, automático).
@@ -16,7 +16,7 @@ App web para el celular que escanea documentos: sacás una foto de la hoja, dete
 
 ## Actualizar
 
-Si cambiás archivos, subí el número de versión en `sw.js` (por ejemplo `escaner-a4-v2` → `v3`) para que el celular descargue la versión nueva.
+Si cambiás archivos, subí el número de versión en `sw.js` (por ejemplo `escaner-a4-v3` → `v4`) para que el celular descargue la versión nueva.
 
 ## Archivos
 

@@ -1,5 +1,5 @@
 // Cambiá la versión cada vez que actualices archivos, así el celular baja lo nuevo.
-const CACHE = 'escaner-a4-v2';
+const CACHE = 'escaner-a4-v3';
 const FILES = [
   './',
   './index.html',

@@ -499,26 +499,41 @@ function hud() {
   if (cv.width !== Math.round(r.W * dpr) || cv.height !== Math.round(r.H * dpr)) { cv.width = Math.round(r.W * dpr); cv.height = Math.round(r.H * dpr); }
   const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, r.W, r.H);
 
-  // Nivel: con el celular paralelo a la mesa, la gravedad cae toda sobre el eje z.
-  const gm = Math.hypot(M.gx, M.gy, M.gz) || 9.8, tilt = M.has ? Math.acos(Math.min(1, Math.abs(M.gz) / gm)) * 180 / Math.PI : 0;
-  const bx = M.has ? Math.max(-1, Math.min(1, -M.gx / gm * 3)) : 0, by = M.has ? Math.max(-1, Math.min(1, M.gy / gm * 3)) : 0;
-  $('lvl').querySelector('i').style.transform = `translate(${bx * 26}px,${by * 26}px)`;
-  const flatOk = !M.has || tilt < 8 || tilt > 50; // > 50°: está fotografiando algo vertical (pizarrón, pared)
-  $('lvl').classList.toggle('ok', M.has && tilt < 8);
+  // Nivel respecto al suelo. Con el celular boca arriba sobre la hoja, la gravedad cae toda sobre el eje z.
+  // iPhone informa los ejes con el signo invertido: se normaliza con el signo de z.
+  const gm = Math.hypot(M.gx, M.gy, M.gz) || 9.8, sg = M.gz < 0 ? -1 : 1;
+  const ux = M.gx * sg / gm, uy = M.gy * sg / gm;               // componentes de "arriba" en los ejes del celular
+  const tilt = M.has ? Math.acos(Math.min(1, Math.abs(M.gz) / gm)) * 180 / Math.PI : null;
+  const LEVEL_OK = 3;
+  const levelOk = tilt !== null && tilt <= LEVEL_OK;
+  // La burbuja va hacia el lado más alto, como en un nivel de albañil. 1 unidad = 10°.
+  const sc = 57 / Math.sin(10 * Math.PI / 180);
+  let bx = ux * sc, by = -uy * sc; const bl = Math.hypot(bx, by); if (bl > 57) { bx *= 57 / bl; by *= 57 / bl; }
+  $('level').hidden = !M.has;
+  $('bub').style.transform = `translate(${bx}px,${by}px)`;
+  $('level').classList.toggle('ok', levelOk); $('deg').classList.toggle('ok', levelOk);
+  let lowSide = '';
+  if (tilt !== null) {
+    $('degv').textContent = tilt.toFixed(1).replace('.', ',') + '°';
+    if (levelOk) lowSide = '';
+    else if (Math.abs(ux) > Math.abs(uy)) lowSide = ux < 0 ? 'la derecha' : 'la izquierda';
+    else lowSide = uy < 0 ? 'adelante (arriba)' : 'atrás (abajo)';
+    $('degt').textContent = levelOk ? 'A nivel con el suelo' : 'Inclinado hacia ' + lowSide;
+    if (levelOk && !L.wasLevel && navigator.vibrate) try { navigator.vibrate(15); } catch (e) { }
+    L.wasLevel = levelOk;
+  } else { $('degv').textContent = '–'; $('degt').textContent = 'Nivel no disponible en este equipo'; }
+  const flatOk = tilt === null || levelOk;
 
-  // Estabilidad: sensores + cuánto cambia la imagen.
+  // Pulso: que el celular no se esté sacudiendo (no se muestra, solo frena el disparo).
   const shake = M.has ? Math.max(M.shake / .35, M.rot / 12) : 0, fd = L.frameDiff / 3;
-  const unsteady = Math.max(shake, fd), stab = unsteady < 1 ? 1 - .4 * unsteady : Math.max(0, .6 - .4 * (unsteady - 1));
-  const steady = unsteady < 1;
-  $('stab').querySelector('i').style.width = Math.round(stab * 100) + '%';
-  $('stab').classList.toggle('ok', steady);
+  const steady = Math.max(shake, fd) < 1;
 
   const found = !!L.quad, quadSteady = found && L.moveQ < .006;
   const good = found && steady && flatOk && quadSteady;
   let msg;
   if (!found) msg = det.ready ? 'Buscando la hoja… encuadrala entera' : 'Preparando el detector…';
+  else if (!flatOk) msg = `Inclinado ${tilt.toFixed(0)}°: llevá la burbuja al centro`;
   else if (!steady) msg = 'Mantené el celular quieto';
-  else if (!flatOk) msg = 'Poné el celular paralelo a la hoja';
   else if (!quadSteady) msg = 'Quieto…';
   else msg = auto ? 'Perfecto, no te muevas' : 'Perfecto: sacá la foto';
   $('camMsg').textContent = msg; $('camMsg').className = good ? 'ok' : '';
