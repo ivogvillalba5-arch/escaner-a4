@@ -90,6 +90,7 @@ function detectJS(c) {
   for (let it = 0; it < 4; it++) for (let j = 0; j < 4; j++) { let bi = idx[j], ba = -1; for (let m = 0; m < H.length; m++) { idx[j] = m; const a = area(idx.map(i => H[i])); if (a > ba) { ba = a; bi = m; } } idx[j] = bi; }
   const q = idx.map(i => [H[i][0] / k, H[i][1] / k]);
   const A = area(q); if (A < c.width * c.height * .08 || A > c.width * c.height * .97) return null;
+  for (const p of q) if (p[0] < c.width * .01 || p[1] < c.height * .01 || p[0] > c.width * .99 || p[1] > c.height * .99) return null;
   return order(q);
 }
 function fullQuad() { const w = S.src.width, h = S.src.height, m = Math.min(w, h) * .04; return [[m, m], [w - m, m], [w - m, h - m], [m, h - m]]; }
@@ -307,7 +308,7 @@ async function next() {
     if (Math.abs(sx - sy) / sx < .03) q = order(h.quad.map(p => [p[0] * sx, p[1] * sy]));
   }
   S.quad = q || fullQuad();
-  setStatus((S.total > 1 ? `Foto ${S.done} de ${S.total} · ` : '') + (q ? 'Hoja detectada: revisá las esquinas' : 'No encontré la hoja: mové las esquinas'));
+  setStatus((S.total > 1 ? `Foto ${S.done} de ${S.total} · ` : '') + (q ? 'Hoja detectada: revisá las esquinas' : 'No encontré una hoja: si hay una, ajustá las esquinas a mano'));
   layout(); $('editor').scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 function addFiles(list, hint) {
@@ -316,7 +317,7 @@ function addFiles(list, hint) {
 }
 for (const id of ['cam', 'gal']) $(id).addEventListener('change', e => { if (stream) closeCam(); addFiles(e.target.files); e.target.value = ''; });
 
-$('redetect').onclick = async () => { setStatus('Buscando la hoja…'); const q = await detectAny(S.src); S.quad = q || fullQuad(); setStatus(q ? 'Hoja detectada: revisá las esquinas' : 'No la encontré: ajustá a mano'); drawOv(); };
+$('redetect').onclick = async () => { setStatus('Buscando la hoja…'); const q = await detectAny(S.src); S.quad = q || fullQuad(); setStatus(q ? 'Hoja detectada: revisá las esquinas' : 'No encontré una hoja: ajustá las esquinas a mano'); drawOv(); };
 $('full').onclick = () => { S.quad = fullQuad(); drawOv(); };
 $('rot').onclick = async () => {
   const s = S.src, c = document.createElement('canvas'); c.width = s.height; c.height = s.width;

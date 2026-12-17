@@ -50,6 +50,23 @@ function angleOk(q) {
   return true;
 }
 
+// ¿Qué parte de cada lado del cuadrilátero coincide con un borde real de la imagen?
+// Una hoja de verdad tiene bordes nítidos en los 4 lados; una zona clara de la mesa o el borde de la foto, no.
+function support(quad, edges, W, H) {
+  const d = edges.data, res = [];
+  for (let i = 0; i < 4; i++) {
+    const a = quad[i], b = quad[(i + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const n = Math.max(12, Math.round(L / 3)); let hit = 0, tot = 0;
+    for (let k = 1; k < n; k++) {
+      const t = k / n, x = Math.round(a[0] + (b[0] - a[0]) * t), y = Math.round(a[1] + (b[1] - a[1]) * t);
+      tot++;
+      if (x < 3 || y < 3 || x > W - 4 || y > H - 4) continue; // pegado al borde de la foto: no cuenta
+      if (d[y * W + x]) hit++;
+    }
+    res.push(hit / tot);
+  }
+  return res;
+}
 function candidates(mat, W, H, out) {
   const contours = new cv.MatVector(), hier = new cv.Mat();
   cv.findContours(mat, contours, hier, cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE);
@@ -77,8 +94,9 @@ function candidates(mat, W, H, out) {
     const a = area(quad);
     if (a > tot * 0.985 || fit < 0.9 || !angleOk(quad)) continue;
     // Penaliza si casi todo el borde coincide con el borde de la imagen.
-    let edge = 0; for (const p of quad) if (p[0] < 3 || p[1] < 3 || p[0] > W - 4 || p[1] > H - 4) edge++;
-    out.push({ quad, score: a * fit * (edge >= 3 ? 0.5 : 1) });
+    let edge = 0; for (const p of quad) if (p[0] < 4 || p[1] < 4 || p[0] > W - 5 || p[1] > H - 5) edge++;
+    if (edge) continue; // la hoja tiene que verse entera
+    out.push({ quad, score: a * fit });
   }
   contours.delete(); hier.delete();
 }
@@ -102,14 +120,26 @@ function detect(img) {
   cv.threshold(blur, e, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU); candidates(e, W, H, out);
   cv.bitwise_not(e, e); candidates(e, W, H, out);
   // Saturación: sirve cuando la mesa tiene color y la hoja es blanca.
+  // Mapa de bordes para verificar (sobre la imagen suavizada, ensanchado 2 px).
+  const sup = new cv.Mat(), g2 = new cv.Mat(), k5 = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(5, 5));
+  cv.GaussianBlur(gray, g2, new cv.Size(5, 5), 0);
+  cv.Canny(g2, sup, Math.max(8, 0.33 * med), Math.max(25, 0.9 * med)); cv.dilate(sup, sup, k5);
+  g2.delete(); k5.delete();
   const hsv = new cv.Mat(), ch = new cv.MatVector(); cv.cvtColor(src, hsv, cv.COLOR_RGBA2RGB); cv.cvtColor(hsv, hsv, cv.COLOR_RGB2HSV); cv.split(hsv, ch);
   const s = ch.get(1); cv.GaussianBlur(s, s, new cv.Size(7, 7), 0); cv.threshold(s, e, 0, 255, cv.THRESH_BINARY_INV + cv.THRESH_OTSU);
   cv.morphologyEx(e, e, cv.MORPH_OPEN, k9); candidates(e, W, H, out);
   s.delete(); ch.delete(); hsv.delete();
   [src, gray, blur, m, e, k9, k3].forEach(x => x.delete());
-  if (!out.length) return null;
-  out.sort((a, b) => b.score - a.score);
-  return out[0].quad;
+  if (!out.length) { sup.delete(); return null; }
+  let best = null;
+  for (const c of out) {
+    const s = support(c.quad, sup, W, H), mn = Math.min(...s), mean = s.reduce((x, y) => x + y, 0) / 4;
+    if (mn < 0.5 || mean < 0.7) continue;
+    const sc = c.score * mean;
+    if (!best || sc > best.sc) best = { q: c.quad, sc };
+  }
+  sup.delete();
+  return best ? best.q : null;
 }
 
 self.onmessage = async ev => {
