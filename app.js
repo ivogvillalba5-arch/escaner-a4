@@ -1,5 +1,6 @@
 'use strict';
-const APP_VERSION = 6;
+const APP_VERSION = 7;
+const DBG = /debug/.test(location.search);
 {
 const $ = i => document.getElementById(i);
 const S = { queue: [], total: 0, done: 0, src: null, sd: null, quad: null, k: 1, pages: [], filter: 'doc', orient: 'auto', busy: false, hint: null };
@@ -172,15 +173,20 @@ function inkPoints(c) {
   for (let i = 0; i < n; i++) g[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
   const W1 = w + 1, I = new Float64Array(W1 * (h + 1));
   for (let y = 0; y < h; y++) { let r = 0; for (let x2 = 0; x2 < w; x2++) { r += g[y * w + x2]; I[(y + 1) * W1 + x2 + 1] = I[y * W1 + x2 + 1] + r; } }
-  const R = Math.max(6, Math.round(w / 30)), mx = Math.round(w * .04), my = Math.round(h * .04), pts = [];
+  const R = Math.max(6, Math.round(w / 30)), mx = Math.round(w * .04), my = Math.round(h * .04), ink = new Uint8Array(n);
   for (let y = my; y < h - my; y++) {
     const y0 = Math.max(0, y - R), y1 = Math.min(h, y + R + 1);
     for (let x2 = mx; x2 < w - mx; x2++) {
       const x0 = Math.max(0, x2 - R), x1 = Math.min(w, x2 + R + 1);
       const m = (I[y1 * W1 + x1] - I[y0 * W1 + x1] - I[y1 * W1 + x0] + I[y0 * W1 + x0]) / ((y1 - y0) * (x1 - x0));
-      if (g[y * w + x2] < m * .72 && m > 40) pts.push(x2, y);
+      if (g[y * w + x2] < m * .72 && m > 40) ink[y * w + x2] = 1;
     }
   }
+  // Fuera subrayados, líneas de tablas y bordes: tramos rectos largos de tinta.
+  const lh = Math.max(12, Math.round(w * .035)), lv = Math.max(12, Math.round(h * .025)), keep = ink.slice();
+  for (let y = 0; y < h; y++) { let st = -1; for (let x2 = 0; x2 <= w; x2++) { const on = x2 < w && ink[y * w + x2]; if (on && st < 0) st = x2; if (!on && st >= 0) { if (x2 - st > lh) for (let q = st; q < x2; q++) { keep[y * w + q] = 0; if (y > 0) keep[(y - 1) * w + q] = 0; if (y < h - 1) keep[(y + 1) * w + q] = 0; } st = -1; } } }
+  for (let x2 = 0; x2 < w; x2++) { let st = -1; for (let y = 0; y <= h; y++) { const on = y < h && ink[y * w + x2]; if (on && st < 0) st = y; if (!on && st >= 0) { if (y - st > lv) for (let q = st; q < y; q++) { keep[q * w + x2] = 0; if (x2 > 0) keep[q * w + x2 - 1] = 0; if (x2 < w - 1) keep[q * w + x2 + 1] = 0; } st = -1; } } }
+  const pts = []; for (let y = 0; y < h; y++) for (let x2 = 0; x2 < w; x2++) if (keep[y * w + x2]) pts.push(x2, y);
   return { pts: new Float32Array(pts), w, h };
 }
 // Nitidez del perfil horizontal tras rotar los puntos -θ: alto cuando las líneas de texto quedan horizontales.
@@ -196,28 +202,27 @@ function bestAngle(P, len) {
   for (let a = best - .5; a <= best + .501; a += .05) { const v = profScore(P, a * Math.PI / 180, len); if (v > bs) { bs = v; best = a; } }
   return { angle: best, score: bs, contrast: bs / (sum / cnt) };
 }
-// Latín: hay más trazos que suben (b d f h k l t, mayúsculas, tildes) que los que bajan (g j p q y).
+// Latín: hay más trazos que suben (b d f h k l t, tildes, mayúsculas iniciales) que los que bajan (g j p q y).
+// Cada renglón vota; solo se da vuelta la hoja si la evidencia es clara (en la duda, se deja como se sacó la foto).
 function upsideDown(P, th, len) {
   const c = Math.cos(th), s = Math.sin(th), prof = new Float32Array(len * 2 + 4), off = len;
-  const ys = new Float32Array(P.length / 2);
-  for (let i = 0, j = 0; i < P.length; i += 2, j++) { const v = -P[i] * s + P[i + 1] * c + off; ys[j] = v; prof[v | 0]++; }
+  for (let i = 0; i < P.length; i += 2) { const v = -P[i] * s + P[i + 1] * c + off; prof[v | 0]++; }
   const sm = new Float32Array(prof.length); for (let i = 1; i < prof.length - 1; i++) sm[i] = (prof[i - 1] + prof[i] + prof[i + 1]) / 3;
-  let mx = 0; for (const v of sm) if (v > mx) mx = v;
-  const lines = []; let st = -1;
-  for (let i = 0; i < sm.length; i++) {
-    const on = sm[i] > mx * .3;
-    if (on && st < 0) st = i;
-    if (!on && st >= 0) { if (i - st >= 3) lines.push([st, i]); st = -1; }
+  // renglones = tramos con tinta; dentro de cada uno, la "zona media" es donde la densidad supera la mitad del máximo del renglón
+  const rows = []; let st = -1, thr = 0; for (const v of sm) if (v > thr) thr = v; thr *= .04;
+  for (let i = 0; i < sm.length; i++) { const on = sm[i] > thr; if (on && st < 0) st = i; if (!on && st >= 0) { if (i - st >= 4) rows.push([st, i]); st = -1; } }
+  let up = 0, down = 0, used = 0;
+  for (const [a, b] of rows) {
+    let mx = 0; for (let y = a; y < b; y++) if (sm[y] > mx) mx = sm[y];
+    let c0 = -1, c1 = -1; for (let y = a; y < b; y++) if (sm[y] >= mx * .5) { if (c0 < 0) c0 = y; c1 = y; }
+    const core = c1 - c0 + 1; if (core < 3) continue;
+    let A = 0, B = 0; for (let y = a; y < c0; y++) A += prof[y]; for (let y = c1 + 1; y < b; y++) B += prof[y];
+    const tot = A + B; if (tot < 6) continue;
+    used++;
+    if (A > B * 1.5) up++; else if (B > A * 1.5) down++;
   }
-  if (lines.length < 3) return null;
-  let up = 0, down = 0;
-  for (const [a, b] of lines) {
-    const hgt = b - a, z = Math.max(2, Math.round(hgt * .7));
-    for (let y = Math.max(0, a - z); y < a; y++) up += prof[y];
-    for (let y = b; y < Math.min(prof.length, b + z); y++) down += prof[y];
-  }
-  if (up + down < 50) return null;
-  return down / (up + 1e-9);
+  if (used < 4 || up + down < 4) return null;
+  return { up, down };
 }
 // Devuelve el giro total en grados a aplicar (canvas, sentido horario) o null.
 function textRotation(c) {
@@ -231,7 +236,10 @@ function textRotation(c) {
   const r = use90 ? r9 : r0, P = use90 ? P90 : pts;
   if (r.contrast < 1.15 && !use90) return null; // no parece texto
   const ud = upsideDown(P, r.angle * Math.PI / 180, L);
-  const flip = ud !== null && ud > 1.3;
+  // Dar vuelta 180° por cuenta propia no es confiable con fotos reales (letra chica o borrosa): la hoja se deja
+  // como se sacó la foto. Solo cuando está de costado hay que elegir hacia qué lado girarla, y ahí se usa el voto.
+  const flip = use90 && !!ud && ud.down > ud.up;
+  if (DBG) console.log('textRotation', JSON.stringify({ r0, r9, use90, ud, flip }));
   return { deg: (use90 ? 90 : 0) + (flip ? 180 : 0) - r.angle, base: (use90 ? 90 : 0) + (flip ? 180 : 0), fine: -r.angle };
 }
 function rotateCanvas(c, base, fine) {
@@ -368,13 +376,36 @@ function toast(t) { $('msg').textContent = t; }
 /* =========================================================
    Páginas y PDF
    ========================================================= */
+/* ---------- guardado en el celular (sobrevive a cerrar la app) ---------- */
+const dbp = new Promise(res => {
+  try { const r = indexedDB.open('escaner-a4', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }
+  catch (e) { res(null); }
+});
+let restored = false;
+async function persist() {
+  if (!restored) return; // no pisar lo guardado antes de recuperarlo
+  const db = await dbp; if (!db) return;
+  try { const tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'); st.put(S.pages.map(p => ({ url: p.url, w: p.w, h: p.h })), 'pages'); st.put($('name').value, 'name'); } catch (e) { }
+}
+async function restore() {
+  const db = await dbp;
+  if (db) {
+    const get = k => new Promise(r => { try { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => r(q.result); q.onerror = () => r(undefined); } catch (e) { r(undefined); } });
+    const [pages, name] = await Promise.all([get('pages'), get('name')]);
+    if (Array.isArray(pages) && pages.length) { S.pages = pages.concat(S.pages); toast(`Recuperé ${pages.length} ${pages.length == 1 ? 'página' : 'páginas'} del escaneo anterior.`); }
+    if (name) $('name').value = name;
+  }
+  restored = true; render();
+}
+
 function render() {
   const n = S.pages.length;
   $('ph').textContent = n ? `Páginas (${n})` : 'Páginas'; $('empty').hidden = !!n; $('more').hidden = !n;
   $('grid').innerHTML = S.pages.map((p, i) => `<div class="pg"><img src="${p.url}" alt="Página ${i + 1}"><span class="n">Página ${i + 1}</span>
 <div class="bar"><button data-a="l" data-i="${i}" aria-label="Mover antes" ${i ? '' : 'disabled'}>←</button><button data-a="r" data-i="${i}" aria-label="Mover después" ${i < n - 1 ? '' : 'disabled'}>→</button></div>
 <div class="bar"><button data-a="t" data-i="${i}">Girar</button><button data-a="x" data-i="${i}">Quitar</button></div></div>`).join('');
-  updExport();
+  $('clear').hidden = !n;
+  updExport(); persist();
 }
 $('grid').addEventListener('click', async e => {
   const b = e.target.closest('button[data-a]'); if (!b) return; const i = +b.dataset.i, P = S.pages;
@@ -579,13 +610,19 @@ let pref = {}; try { pref = JSON.parse(localStorage.getItem('escaner-pref') || '
 if (pref.filter) S.filter = pref.filter; if (pref.orient) S.orient = pref.orient;
 if (pref.autotext === false) $('autotext').checked = false;
 if (pref.auto === false) { auto = false; $('autoBtn').setAttribute('aria-pressed', 'false'); }
-$('name').value = 'Escaneo ' + today(); updF(); updO(); render();
+$('name').value = 'Escaneo ' + today(); updF(); updO(); render(); restore();
+$('name').addEventListener('change', persist);
+$('clear').onclick = () => {
+  if (!S.pages.length) return;
+  if (!confirm(`¿Borrar las ${S.pages.length} páginas y empezar un escaneo nuevo? Descargá o compartí el PDF antes si lo necesitás.`)) return;
+  S.pages = []; $('name').value = 'Escaneo ' + today(); toast(''); render();
+};
 if ('serviceWorker' in navigator) {
   // Cuando llega una versión nueva, se recarga sola (si no estás en medio de un escaneo).
   let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (reloaded) return;
-    if (S.pages.length || S.src || stream) { toast('Hay una versión nueva: cerrá y abrí la app cuando termines.'); return; }
+    if (S.src || stream || S.busy) { toast('Hay una versión nueva: cerrá y abrí la app cuando termines.'); return; }
     reloaded = true; location.reload();
   });
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { }));

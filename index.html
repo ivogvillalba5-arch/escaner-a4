@@ -106,7 +106,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events
     <span class="lbl">Orientación</span>
     <div class="seg" id="oseg"><button data-v="auto">Auto</button><button data-v="p">Vertical</button><button data-v="l">Horizontal</button></div>
   </div>
-  <label class="chk"><input type="checkbox" id="autotext" checked> Poner el texto derecho automáticamente (endereza las líneas y gira la hoja si quedó de costado o al revés)</label>
+  <label class="chk"><input type="checkbox" id="autotext" checked> Poner el texto derecho automáticamente (endereza las líneas y gira la hoja si quedó de costado)</label>
   <button id="add" class="pri" style="min-height:54px;font-size:17px">Enderezar y agregar página</button>
 </section>
 
@@ -137,6 +137,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events
     <input id="name" autocomplete="off">
     <button id="share" class="pri" disabled hidden>Compartir PDF</button>
     <button id="pdf" disabled>Descargar PDF</button>
+    <button id="clear" hidden style="border-color:var(--line);color:var(--mut)">Borrar todo y empezar de nuevo</button>
     <p id="msg"></p>
   </div>
 </section>

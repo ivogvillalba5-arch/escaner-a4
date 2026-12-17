@@ -8,9 +8,9 @@ App web para el celular que escanea documentos: sacás una foto de la hoja, dete
 - También toma fotos desde la galería (varias a la vez).
 - Detección de la hoja con OpenCV (bordes, contornos, umbral y color del fondo), con ajuste manual de esquinas y lados, y lupa.
 - Corrección de perspectiva a A4 (vertical u horizontal, automático).
-- **Texto derecho**: endereza las líneas de texto y gira la hoja si quedó de costado o al revés (se puede desactivar).
+- **Texto derecho**: endereza las líneas de texto y gira la hoja si quedó de costado (se puede desactivar).
 - Filtros: **Documento** (fondo blanco parejo, sin sombras), **Color** y **B/N**.
-- Ordenar, girar y quitar páginas.
+- Ordenar, girar y quitar páginas. Las páginas quedan guardadas en el celular aunque se cierre la app, hasta tocar **Borrar todo y empezar de nuevo**.
 - PDF de varias páginas en A4: **Descargar** o **Compartir** (WhatsApp, Drive, mail…).
 - Todo se procesa en el teléfono: las fotos no se suben a ningún lado.
 
