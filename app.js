@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION = 8;
+const APP_VERSION = 9;
 const DBG = /debug/.test(location.search);
 {
 const $ = i => document.getElementById(i);
@@ -414,9 +414,8 @@ async function restore() {
 function render() {
   const n = S.pages.length;
   $('ph').textContent = n ? `Páginas (${n})` : 'Páginas'; $('empty').hidden = !!n; $('more').hidden = !n;
-  $('grid').innerHTML = S.pages.map((p, i) => `<div class="pg"><img src="${p.url}" alt="Página ${i + 1}"><span class="n">Página ${i + 1}</span>
-<div class="bar"><button data-a="l" data-i="${i}" aria-label="Mover antes" ${i ? '' : 'disabled'}>←</button><button data-a="r" data-i="${i}" aria-label="Mover después" ${i < n - 1 ? '' : 'disabled'}>→</button></div>
-<div class="bar"><button data-a="t" data-i="${i}">Girar</button><button data-a="x" data-i="${i}">Quitar</button></div></div>`).join('');
+  $('grid').innerHTML = S.pages.map((p, i) => `<div class="pg"><img src="${p.url}" alt="Página ${i + 1}"><span class="n" aria-label="Página ${i + 1}">${i + 1}</span>
+<div class="bar"><button data-a="l" data-i="${i}" aria-label="Mover antes" ${i ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><button data-a="r" data-i="${i}" aria-label="Mover después" ${i < n - 1 ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><button data-a="t" data-i="${i}" aria-label="Girar"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button><button data-a="x" data-i="${i}" aria-label="Quitar"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button></div></div>`).join('');
   $('clear').hidden = !n;
   updExport(); persist();
 }

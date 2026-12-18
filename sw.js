@@ -1,5 +1,5 @@
 // Subí este número cada vez que cambies archivos.
-const VERSION = 8;
+const VERSION = 9;
 const CACHE = 'escaner-a4-v' + VERSION;
 const FILES = [
   './',

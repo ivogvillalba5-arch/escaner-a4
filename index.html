@@ -31,25 +31,30 @@ button:disabled{opacity:.4;cursor:default}
 <main>
 
 <style>
-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-header h1{font-size:clamp(32px,7vw,48px)}
-header p{margin:4px 0 0;color:var(--mut);max-width:60ch}
+header{background:var(--mint);color:#0b0b0b;border-radius:24px 24px 0 0;padding:24px 20px 4px}
+header h1{font-size:clamp(40px,11vw,64px);letter-spacing:-.02em}
+header p{margin:8px 0 0;color:#1f4a33;max-width:46ch;font-size:17px;line-height:1.4}
+header small{color:#1f4a33!important}
+main:has(#start[hidden]) header{border-radius:24px;padding-bottom:20px;margin-bottom:16px}
+main:has(#start[hidden]) header h1{font-size:32px}
+main:has(#start[hidden]) header p{display:none}
 </style>
 <header>
   <div>
     <h1>Escáner A4</h1>
     <p>Sacá una foto de la hoja: detecto los bordes, la enderezo a A4 y la pasás a PDF.</p>
-    <small id="ver" style="color:var(--mut);font-size:13px"></small>
+    <small id="ver" style="font-size:13px"></small>
   </div>
 </header>
 
 <style>
-#start{background:var(--mint);color:#0b0b0b;border-radius:20px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
+#start[hidden]{display:none}
+#start{background:var(--mint);color:#0b0b0b;border-radius:0 0 24px 24px;padding:8px 20px 22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
 #start svg{width:100%;height:auto;max-height:260px}
 #start .acts{display:grid;gap:10px}
-#start .btn{border-color:#0b0b0b;color:#0b0b0b;min-height:56px;font-size:17px}
+#start .btn{border-color:#0b0b0b;color:#0b0b0b;min-height:60px;font-size:18px;border-radius:16px}
 #start .btn.pri{background:#0b0b0b;color:#fff}
-#start small{color:#1f4a33}
+#start small{color:#163a27;font-size:14px}
 input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 @media(max-width:600px){#start{grid-template-columns:1fr}#start svg{max-height:180px}}
 </style>
@@ -77,26 +82,32 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 #editor[hidden]{display:none}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bar .grow{flex:1}
+#status{font:700 20px/1.2 'Space Grotesk',Inter,sans-serif}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1.5px solid var(--ink);border-radius:14px;overflow:hidden}
+.tools button{border:0;border-radius:0;flex-direction:column;gap:4px;min-height:64px;font-size:13px;padding:6px 4px}
+.tools button+button{border-left:1.5px solid var(--line)}
+.tools svg{width:22px;height:22px}
 #stage{position:relative;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:12px;overflow:hidden;background:#000}
 #view{display:block}
 #ov{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #ov .h{cursor:grab}
 #loupe{position:absolute;top:10px;width:120px;height:120px;border-radius:50%;border:3px solid var(--mint);box-shadow:0 4px 18px #0008;pointer-events:none;display:none}
-.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:12px;overflow:hidden}
-.seg button{border:0;border-radius:0;padding:0 12px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;border:1.5px solid var(--ink);border-radius:12px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:0 8px;min-height:48px}
+.seg button+button{border-left:1.5px solid var(--line)}
 .seg button[aria-pressed=true]{background:var(--acc);color:var(--onacc)}
 .lbl{font-size:13px;color:var(--mut);width:100%;margin-bottom:-4px}
 #status{font-weight:600}
-.chk{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.35}
+.chk{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.35;background:var(--card);border-radius:14px;padding:14px}
 .chk input{width:22px;height:22px;margin:0;flex:none;accent-color:#2a9d63}
 </style>
 <section id="editor" hidden>
   <div class="bar"><span id="status" class="grow">Ajustá las esquinas</span><button id="discard">Descartar</button></div>
   <div id="stage"><canvas id="view"></canvas><svg id="ov"></svg><canvas id="loupe" width="240" height="240"></canvas></div>
-  <div class="bar">
-    <button id="redetect">Detectar de nuevo</button>
-    <button id="full">Hoja entera</button>
-    <button id="rot">Girar foto</button>
+  <div class="tools">
+    <button id="redetect"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/><circle cx="12" cy="12" r="3"/></svg>Detectar de nuevo</button>
+    <button id="full"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>Hoja entera</button>
+    <button id="rot"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>Girar foto</button>
   </div>
   <div class="bar">
     <span class="lbl">Filtro</span>
@@ -107,24 +118,30 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events
     <div class="seg" id="oseg"><button data-v="auto">Auto</button><button data-v="p">Vertical</button><button data-v="l">Horizontal</button></div>
   </div>
   <label class="chk"><input type="checkbox" id="autotext" checked> Poner el texto derecho automáticamente (endereza las líneas y gira la hoja si quedó de costado)</label>
-  <button id="add" class="pri" style="min-height:54px;font-size:17px">Enderezar y agregar página</button>
+  <button id="add" class="pri" style="min-height:60px;font-size:18px;border-radius:16px">Enderezar y agregar página</button>
 </section>
 
 <style>
 #pages{margin-top:28px;border-top:1px solid var(--line);padding-top:18px}
-#pages h2{font-size:28px;margin-bottom:12px}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px}
-.pg{background:var(--card);border-radius:14px;padding:8px;display:grid;gap:6px}
-.pg img{width:100%;aspect-ratio:210/297;object-fit:contain;background:#fff;border-radius:6px;box-shadow:0 1px 4px #0003}
-.pg .n{font-size:13px;color:var(--mut)}
-.pg .bar{gap:4px}
-.pg button{min-height:40px;padding:0 8px;font-size:13px;flex:1}
+#pages h2{font-size:32px;margin-bottom:14px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:16px 14px}
+.pg{position:relative;display:grid;gap:8px}
+.pg img{width:100%;aspect-ratio:210/297;object-fit:contain;background:#fff;border-radius:4px;box-shadow:0 0 0 1px var(--line),0 6px 18px #0002}
+.pg .n{position:absolute;top:8px;left:8px;background:var(--ink);color:var(--bg);font:700 14px/1 'Space Grotesk',Inter,sans-serif;min-width:28px;height:28px;padding:0 8px;border-radius:99px;display:grid;place-items:center}
+.pg .bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.pg button{min-height:44px;padding:0;border:0;border-radius:0}
+.pg button+button{border-left:1.5px solid var(--line)}
+.pg button svg{width:20px;height:20px}
+.pg button[data-a=x]{color:#c4372a}
 #empty{color:var(--mut)}
-#exp{display:grid;gap:10px;margin-top:18px;background:var(--card);border-radius:16px;padding:14px}
-#exp label{font-size:13px;color:var(--mut)}
-#name{font:16px Inter,sans-serif;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;width:100%}
-#pdf{min-height:54px;font-size:17px}
-#msg{font-size:14px;color:var(--mut);margin:0}
+#exp{display:grid;gap:10px;margin-top:22px;background:#0b0b0b;color:#f2f2f2;border-radius:24px;padding:20px}
+#exp label{font-size:13px;color:#a9a9a9}
+#name{font:600 17px Inter,sans-serif;min-height:52px;border-radius:14px;border:1.5px solid #333;background:#151515;color:#f2f2f2;padding:0 14px;width:100%}
+#exp button{border-color:#f2f2f2;color:#f2f2f2;border-radius:16px}
+#exp button.pri{background:var(--mint);border-color:var(--mint);color:#0b0b0b}
+#pdf,#share{min-height:58px;font-size:17px}
+#exp #clear{border-color:#333!important;color:#a9a9a9!important}
+#msg{font-size:14px;color:#a9a9a9;margin:0}
 #more{margin-top:12px}
 </style>
 <section id="pages">
